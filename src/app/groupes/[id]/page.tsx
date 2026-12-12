@@ -62,6 +62,13 @@ async function Groupe({ params }: { params: PageProps<"/groupes/[id]">["params"]
         </p>
       </header>
 
+      <Link
+        href={`/groupes/${id}/matchs`}
+        className="rounded-xl bg-green-700 px-4 py-4 text-center text-lg font-semibold text-white"
+      >
+        Matchs de la semaine et paris
+      </Link>
+
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">Classement</h2>
         <ol className="flex flex-col divide-y rounded-xl bg-white shadow-sm">

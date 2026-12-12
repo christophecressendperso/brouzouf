@@ -7,7 +7,7 @@ Les règles du jeu sont décrites dans le document de cadrage du projet.
 
 ## État
 
-- Étape 2 (en cours) : comptes par lien magique, groupes, invitations par lien,
+- Étape 2 : comptes par lien magique, groupes, invitations par lien,
   portefeuille de 1 000 brouzoufs par groupe, classement, historique, recharge du lundi.
 - Étape 3 : matchs de la semaine (Ligue 1, Top 14), dépôt des paris, règlement automatique.
 - Étape 4 : statistiques anonymes entre groupes.
@@ -23,6 +23,18 @@ Les règles du jeu sont décrites dans le document de cadrage du projet.
 4. Copier `.env.example` en `.env.local` et y mettre l'URL et la clé `anon`
    (Supabase > Project Settings > API).
 5. `npm install` puis `npm run dev`, et ouvrir http://localhost:3000.
+
+## Import des matchs et règlement
+
+`src/lib/import.ts` récupère les matchs (football-data.org pour la Ligue 1, API-Rugby
+pour le Top 14) des 3 derniers jours et des 7 prochains, puis règle les paris des matchs
+terminés (`regler_matchs()` en SQL). Il tourne :
+
+- à l'ouverture de la page des matchs, au plus une fois toutes les 20 minutes ;
+- chaque jour à 5 h UTC via Vercel Cron (`vercel.json` → `/api/cron`).
+
+Variables à définir sur Vercel : `SUPABASE_SECRET_KEY`, `FOOTBALL_DATA_TOKEN`,
+`API_SPORTS_KEY`, `CRON_SECRET` (voir `.env.example`).
 
 ## Recharge du lundi
 
@@ -45,7 +57,8 @@ Avec un PostgreSQL local :
 ```sh
 createdb brouzouf_test
 psql -d brouzouf_test -f supabase/tests/supabase_stub.sql -f supabase/migrations/0001_groupes_portefeuilles.sql -f supabase/migrations/0002_corrige_code_invitation.sql
-psql -d brouzouf_test -f supabase/tests/test_groupes.sql
+psql -d brouzouf_test -f supabase/migrations/0003_matchs_paris.sql
+psql -d brouzouf_test -f supabase/tests/test_groupes.sql   # ou test_paris.sql, sur une base neuve
 ```
 
 Les erreurs « permission denied » et « Réservé à l'administrateur » sont attendues :

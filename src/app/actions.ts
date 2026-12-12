@@ -62,3 +62,34 @@ export async function deconnexion() {
   await supabase.auth.signOut();
   redirect("/login");
 }
+
+export async function placerPari(
+  groupId: string,
+  matchId: string,
+  _: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const kind = String(formData.get("kind") ?? "");
+  const stake = Number(formData.get("stake"));
+  const args: Record<string, unknown> = { p_group: groupId, p_match: matchId, p_kind: kind, p_stake: stake };
+  if (kind === "vainqueur") {
+    const pick = String(formData.get("pick") ?? "");
+    if (!["1", "N", "2"].includes(pick)) return { error: "Choisis un résultat." };
+    args.p_pick = pick;
+  } else if (kind === "score") {
+    const home = Number(formData.get("home"));
+    const away = Number(formData.get("away"));
+    if (!Number.isInteger(home) || !Number.isInteger(away) || home < 0 || away < 0) {
+      return { error: "Indique un score valide." };
+    }
+    args.p_home = home;
+    args.p_away = away;
+  } else {
+    return { error: "Choisis un type de pari." };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("parier", args);
+  if (error) return { error: error.message };
+  revalidatePath(`/groupes/${groupId}`, "layout");
+}
