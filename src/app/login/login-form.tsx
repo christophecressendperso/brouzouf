@@ -21,7 +21,11 @@ export function LoginForm() {
     });
     if (error) {
       setStatus("error");
-      setMessage(error.message);
+      setMessage(
+        /rate limit/i.test(error.message)
+          ? "Trop de demandes de lien pour le moment. Réessaie dans quelques minutes."
+          : "Impossible d'envoyer le lien. Vérifie ton adresse et réessaie.",
+      );
     } else {
       setStatus("sent");
     }
