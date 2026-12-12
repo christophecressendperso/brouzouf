@@ -18,7 +18,8 @@ Les règles du jeu sont décrites dans le document de cadrage du projet.
 2. Dans Supabase, ouvrir **SQL Editor** et exécuter
    `supabase/migrations/0001_groupes_portefeuilles.sql`.
 3. Dans **Authentication > URL Configuration**, ajouter
-   `http://localhost:3000/auth/callback` (et l'URL de prod plus tard) aux URL de redirection.
+   `http://localhost:3000/**` et `https://<ton-app>.vercel.app/**` aux URL de redirection,
+   et mettre l'adresse Vercel comme Site URL.
 4. Copier `.env.example` en `.env.local` et y mettre l'URL et la clé `anon`
    (Supabase > Project Settings > API).
 5. `npm install` puis `npm run dev`, et ouvrir http://localhost:3000.

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { headers } from "next/headers";
 import { getUser } from "@/lib/supabase/server";
 import { regenererInvitation, renommerGroupe, retirerMembre, quitterGroupe } from "@/app/actions";
 import { CopierLien } from "@/components/copier-lien";
@@ -43,7 +44,10 @@ async function Groupe({ params }: { params: PageProps<"/groupes/[id]">["params"]
 
   const moi = membres?.find((m) => m.user_id === user.id);
   const admin = moi?.role === "admin";
-  const site = process.env.NEXT_PUBLIC_SITE_URL ?? "";
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "";
+  const proto = h.get("x-forwarded-proto") ?? "https";
+  const site = process.env.NEXT_PUBLIC_SITE_URL ?? `${proto}://${host}`;
   const lien = `${site}/rejoindre/${code}`;
 
   return (
