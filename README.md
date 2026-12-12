@@ -1,36 +1,51 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Brouzouf
 
-## Getting Started
+Paris sportifs entre amis, en brouzoufs (monnaie virtuelle, sans argent réel).
+Site web installable sur le téléphone (PWA), Next.js + Supabase.
 
-First, run the development server:
+Les règles du jeu sont décrites dans le document de cadrage du projet.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## État
+
+- Étape 2 (en cours) : comptes par lien magique, groupes, invitations par lien,
+  portefeuille de 1 000 brouzoufs par groupe, classement, historique, recharge du lundi.
+- Étape 3 : matchs de la semaine (Ligue 1, Top 14), dépôt des paris, règlement automatique.
+- Étape 4 : statistiques anonymes entre groupes.
+
+## Installation
+
+1. Créer un projet gratuit sur [supabase.com](https://supabase.com).
+2. Dans Supabase, ouvrir **SQL Editor** et exécuter
+   `supabase/migrations/0001_groupes_portefeuilles.sql`.
+3. Dans **Authentication > URL Configuration**, ajouter
+   `http://localhost:3000/auth/callback` (et l'URL de prod plus tard) aux URL de redirection.
+4. Copier `.env.example` en `.env.local` et y mettre l'URL et la clé `anon`
+   (Supabase > Project Settings > API).
+5. `npm install` puis `npm run dev`, et ouvrir http://localhost:3000.
+
+## Recharge du lundi
+
+Dans Supabase, activer l'extension `pg_cron`, puis :
+
+```sql
+select cron.schedule('recharge-lundi', '0 6 * * 1', 'select public.recharge_hebdomadaire()');
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Sécurité
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+L'appli n'écrit jamais directement dans les tables : toutes les actions passent par
+des fonctions SQL qui vérifient les droits (membre, administrateur). Les règles
+d'accès (RLS) limitent la lecture aux groupes dont on est membre.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Tests de la base
 
-## Learn More
+Avec un PostgreSQL local :
 
-To learn more about Next.js, take a look at the following resources:
+```sh
+createdb brouzouf_test
+psql -d brouzouf_test -f supabase/tests/supabase_stub.sql -f supabase/migrations/0001_groupes_portefeuilles.sql
+psql -d brouzouf_test -f supabase/tests/test_groupes.sql
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Les erreurs « permission denied » et « Réservé à l'administrateur » sont attendues :
+elles prouvent que les tentatives de triche sont bloquées. Aucune ligne ne doit afficher `f`.

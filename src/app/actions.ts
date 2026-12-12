@@ -1,0 +1,64 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+
+export type ActionState = { error?: string } | undefined;
+
+export async function creerGroupe(_: ActionState, formData: FormData): Promise<ActionState> {
+  const name = String(formData.get("name") ?? "").trim();
+  if (!name) return { error: "Donne un nom au groupe." };
+  const competitions = formData.getAll("competitions").map(String);
+  if (competitions.length === 0) return { error: "Choisis au moins une compétition." };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("creer_groupe", {
+    p_name: name,
+    p_competitions: competitions,
+  });
+  if (error) return { error: error.message };
+  redirect(`/groupes/${data}`);
+}
+
+export async function renommerGroupe(groupId: string, formData: FormData) {
+  const supabase = await createClient();
+  await supabase.rpc("renommer_groupe", {
+    p_group: groupId,
+    p_name: String(formData.get("name") ?? ""),
+  });
+  revalidatePath(`/groupes/${groupId}`);
+}
+
+export async function regenererInvitation(groupId: string) {
+  const supabase = await createClient();
+  await supabase.rpc("regenerer_invitation", { p_group: groupId });
+  revalidatePath(`/groupes/${groupId}`);
+}
+
+export async function retirerMembre(groupId: string, userId: string) {
+  const supabase = await createClient();
+  await supabase.rpc("retirer_membre", { p_group: groupId, p_user: userId });
+  revalidatePath(`/groupes/${groupId}`);
+}
+
+export async function quitterGroupe(groupId: string) {
+  const supabase = await createClient();
+  await supabase.rpc("quitter_groupe", { p_group: groupId });
+  redirect("/");
+}
+
+export async function changerPseudo(_: ActionState, formData: FormData): Promise<ActionState> {
+  const name = String(formData.get("display_name") ?? "").trim();
+  if (!name || name.length > 40) return { error: "Entre 1 et 40 caractères." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("changer_pseudo", { p_name: name });
+  if (error) return { error: error.message };
+  revalidatePath("/");
+}
+
+export async function deconnexion() {
+  const supabase = await createClient();
+  await supabase.auth.signOut();
+  redirect("/login");
+}

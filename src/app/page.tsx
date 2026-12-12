@@ -1,69 +1,77 @@
-import Image from "next/image";
+import { Suspense } from "react";
+import Link from "next/link";
+import { getUser } from "@/lib/supabase/server";
+import { deconnexion } from "./actions";
+import { CreerGroupeForm } from "@/components/creer-groupe-form";
+import { PseudoForm } from "@/components/pseudo-form";
 
-export default function Home() {
+export default function Accueil(props: PageProps<"/">) {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <>
+      <header className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold">Brouzouf</h1>
+        <form action={deconnexion}>
+          <button className="text-sm text-stone-500 underline">Se déconnecter</button>
+        </form>
+      </header>
+      <Suspense fallback={<p className="text-stone-500">Chargement…</p>}>
+        <MesGroupes searchParams={props.searchParams} />
+      </Suspense>
+    </>
+  );
+}
+
+async function MesGroupes({ searchParams }: { searchParams: PageProps<"/">["searchParams"] }) {
+  const { erreur } = await searchParams;
+  const { supabase, user } = await getUser();
+  if (!user) return null;
+
+  const [{ data: profil }, { data: membres }, { data: competitions }] = await Promise.all([
+    supabase.from("profiles").select("display_name").eq("id", user.id).single(),
+    supabase
+      .from("group_members")
+      .select("balance, role, groups(id, name)")
+      .eq("user_id", user.id)
+      .order("joined_at"),
+    supabase.from("competitions").select("code, name").order("name"),
+  ]);
+
+  return (
+    <>
+      {erreur === "invitation" && (
+        <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">
+          Ce lien d&apos;invitation n&apos;est plus valable. Demande-en un nouveau.
+        </p>
+      )}
+      <PseudoForm initial={profil?.display_name ?? ""} />
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-semibold">Mes groupes</h2>
+        {membres && membres.length > 0 ? (
+          <ul className="flex flex-col gap-2">
+            {membres.map((m) => {
+              const g = m.groups as unknown as { id: string; name: string };
+              return (
+                <li key={g.id}>
+                  <Link
+                    href={`/groupes/${g.id}`}
+                    className="flex items-center justify-between rounded-xl bg-white p-4 shadow-sm"
+                  >
+                    <span className="font-medium">{g.name}</span>
+                    <span className="text-sm text-stone-600">{m.balance} brouzoufs</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="text-stone-600">
+            Tu n&apos;es dans aucun groupe. Crée le tien ou ouvre un lien d&apos;invitation reçu d&apos;un ami.
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+        )}
+      </section>
+
+      <CreerGroupeForm competitions={competitions ?? []} />
+    </>
   );
 }
