@@ -93,3 +93,24 @@ export async function placerPari(
   if (error) return { error: error.message };
   revalidatePath(`/groupes/${groupId}`, "layout");
 }
+
+export async function definirInterets(groupId: string, _: ActionState, formData: FormData): Promise<ActionState> {
+  const competitions = formData.getAll("competitions").map(String);
+  if (competitions.length === 0) return { error: "Choisis au moins un championnat." };
+  const teams = formData
+    .getAll("teams")
+    .map(String)
+    .map((v) => {
+      const [competition, ...rest] = v.split("|");
+      return { competition, team: rest.join("|") };
+    });
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("definir_interets", {
+    p_group: groupId,
+    p_competitions: competitions,
+    p_teams: teams,
+  });
+  if (error) return { error: error.message };
+  revalidatePath(`/groupes/${groupId}`, "layout");
+  redirect(`/groupes/${groupId}`);
+}

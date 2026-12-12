@@ -36,7 +36,20 @@ async function Matchs({ params }: { params: PageProps<"/groupes/[id]/matchs">["p
   const { data: groupe } = await supabase.from("groups").select("id, name").eq("id", id).maybeSingle();
   if (!groupe) notFound();
 
-  const { data: interets } = await supabase.from("group_interests").select("competition_code").eq("group_id", id);
+  const [{ data: interets }, { data: equipes }] = await Promise.all([
+    supabase.from("group_interests").select("competition_code").eq("group_id", id),
+    supabase.from("group_teams").select("competition_code, team_name").eq("group_id", id),
+  ]);
+  // Équipes suivies par championnat ; aucun choix = tout le championnat.
+  const suivies = new Map<string, Set<string>>();
+  for (const e of equipes ?? []) {
+    if (!suivies.has(e.competition_code)) suivies.set(e.competition_code, new Set());
+    suivies.get(e.competition_code)!.add(e.team_name);
+  }
+  const suit = (m: Match) => {
+    const t = suivies.get(m.competition_code);
+    return !t || t.has(m.home_team) || t.has(m.away_team);
+  };
   const codes = (interets ?? []).map((i) => i.competition_code);
   const day = 24 * 3600 * 1000;
   const now = maintenant();
@@ -58,8 +71,9 @@ async function Matchs({ params }: { params: PageProps<"/groupes/[id]/matchs">["p
   ]);
 
   const mesParis = new Map((paris ?? []).map((p) => [p.match_id, p as Bet & { match_id: string }]));
-  const aVenir = (matchs ?? []).filter((m) => new Date(m.kickoff_at).getTime() > now && m.status === "a_venir");
-  const passes = (matchs ?? []).filter((m) => !aVenir.includes(m)).reverse();
+  const visibles = (matchs ?? []).filter((m) => suit(m) || mesParis.has(m.id));
+  const aVenir = visibles.filter((m) => new Date(m.kickoff_at).getTime() > now && m.status === "a_venir");
+  const passes = visibles.filter((m) => !aVenir.includes(m)).reverse();
 
   return (
     <>

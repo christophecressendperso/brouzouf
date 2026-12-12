@@ -25,7 +25,7 @@ async function Groupe({ params }: { params: PageProps<"/groupes/[id]">["params"]
   const { data: groupe } = await supabase.from("groups").select("id, name").eq("id", id).maybeSingle();
   if (!groupe) notFound();
 
-  const [{ data: membres }, { data: code }, { data: interets }, { data: historique }] = await Promise.all([
+  const [{ data: membres }, { data: code }, { data: interets }, { data: equipes }, { data: historique }] = await Promise.all([
     supabase
       .from("group_members")
       .select("user_id, role, balance, profiles(display_name)")
@@ -33,6 +33,7 @@ async function Groupe({ params }: { params: PageProps<"/groupes/[id]">["params"]
       .order("balance", { ascending: false }),
     supabase.rpc("code_invitation", { p_group: id }),
     supabase.from("group_interests").select("competitions(name)").eq("group_id", id),
+    supabase.from("group_teams").select("team_name").eq("group_id", id),
     supabase
       .from("wallet_transactions")
       .select("id, amount, kind, created_at")
@@ -56,7 +57,13 @@ async function Groupe({ params }: { params: PageProps<"/groupes/[id]">["params"]
         <h1 className="text-2xl font-bold">{groupe.name}</h1>
         <p className="text-sm text-stone-600">
           {interets?.map((i) => (i.competitions as unknown as { name: string }).name).join(" · ")}
+          {equipes && equipes.length > 0 && ` · ${equipes.map((e) => e.team_name).join(", ")}`}
         </p>
+        {admin && (
+          <Link href={`/groupes/${id}/interets`} className="text-sm text-green-700 underline">
+            Choisir les championnats et les équipes
+          </Link>
+        )}
         <p className="mt-2 text-lg">
           Ton solde : <strong>{moi?.balance ?? 0} brouzoufs</strong>
         </p>

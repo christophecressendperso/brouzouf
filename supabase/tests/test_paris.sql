@@ -87,3 +87,19 @@ where match_id = '11111111-0000-0000-0000-000000000004' and user_id = '00000000-
 select (select sum(balance) from public.group_members) = (select sum(amount) from public.wallet_transactions) as historique_coherent_2;
 -- Pas de double règlement
 set role service_role; select public.regler_matchs() = 0 as rien_a_regler; reset role;
+
+-- Équipes suivies : le groupe ne suit plus que le PSG en Ligue 1
+insert into public.matches (id, competition_code, external_id, home_team, away_team, kickoff_at) values
+  ('11111111-0000-0000-0000-000000000005', 'FL1', 'm5', 'PSG', 'Lille', now() + interval '1 day'),
+  ('11111111-0000-0000-0000-000000000006', 'FL1', 'm6', 'Rennes', 'Brest', now() + interval '1 day');
+set role authenticated;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select public.definir_interets(:'g', array['FL1'], '[{"competition":"FL1","team":"PSG"}]');
+select public.groupe_suit_match(:'g', '11111111-0000-0000-0000-000000000005') as suit_psg;
+select not public.groupe_suit_match(:'g', '11111111-0000-0000-0000-000000000006') as ne_suit_pas_rennes;
+\set ON_ERROR_STOP 0
+select public.parier(:'g', '11111111-0000-0000-0000-000000000006', 'vainqueur', 50, '1');  -- match non suivi
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select public.definir_interets(:'g', array['FL1', 'TOP14']);                               -- pas admin
+\set ON_ERROR_STOP 1
+reset role;
