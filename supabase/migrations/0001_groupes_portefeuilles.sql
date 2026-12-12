@@ -2,7 +2,7 @@
 -- Toutes les écritures sensibles passent par des fonctions SECURITY DEFINER :
 -- l'appli n'a aucun droit d'écriture direct sur les tables.
 
-create extension if not exists pgcrypto;
+
 
 -- Constantes du jeu
 create or replace function public.solde_initial() returns integer
@@ -51,7 +51,7 @@ insert into public.competitions (code, name, sport) values
 -- ---------------------------------------------------------------------------
 create or replace function public.nouveau_code_invitation() returns text
 language sql volatile as $$
-  select translate(encode(gen_random_bytes(9), 'base64'), '+/', 'ab')
+  select substr(replace(gen_random_uuid()::text, '-', ''), 1, 12)
 $$;
 
 create table public.groups (

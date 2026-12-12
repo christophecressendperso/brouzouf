@@ -16,7 +16,7 @@ Les règles du jeu sont décrites dans le document de cadrage du projet.
 
 1. Créer un projet gratuit sur [supabase.com](https://supabase.com).
 2. Dans Supabase, ouvrir **SQL Editor** et exécuter
-   `supabase/migrations/0001_groupes_portefeuilles.sql`.
+   les fichiers de `supabase/migrations/`, dans l'ordre (0001, 0002, …).
 3. Dans **Authentication > URL Configuration**, ajouter
    `http://localhost:3000/**` et `https://<ton-app>.vercel.app/**` aux URL de redirection,
    et mettre l'adresse Vercel comme Site URL.
@@ -44,7 +44,7 @@ Avec un PostgreSQL local :
 
 ```sh
 createdb brouzouf_test
-psql -d brouzouf_test -f supabase/tests/supabase_stub.sql -f supabase/migrations/0001_groupes_portefeuilles.sql
+psql -d brouzouf_test -f supabase/tests/supabase_stub.sql -f supabase/migrations/0001_groupes_portefeuilles.sql -f supabase/migrations/0002_corrige_code_invitation.sql
 psql -d brouzouf_test -f supabase/tests/test_groupes.sql
 ```
 
